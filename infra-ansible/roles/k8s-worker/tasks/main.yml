@@ -1,0 +1,8 @@
+- set_fact:
+    join_cmd: "{{ hostvars[groups['k8s_master'][0]].worker_join_cmd }}"
+  when: hostvars[groups['k8s_master'][0]].worker_join_cmd is defined
+
+- name: Join worker
+  command: "{{ join_cmd }} --node-name {{ inventory_hostname }}"
+  args: {creates: /etc/kubernetes/kubelet.conf}
+  when: join_cmd is defined

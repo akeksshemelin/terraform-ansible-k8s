@@ -1,0 +1,15 @@
+- hosts: all
+  become: true
+  roles: [common]
+
+- hosts: k8s_master
+  become: true
+  roles: [k8s-master]
+
+- hosts: k8s_workers
+  become: true
+  roles: [k8s-worker]
+
+- hosts: k8s_master
+  become: true
+  roles: [cni-calico, metrics-server, ingress-nginx]

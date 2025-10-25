@@ -1,0 +1,35 @@
+{
+  "all" = {
+    "children" = {
+      "k8s_master" = {
+        "hosts" = {
+          "k8s_master" = {}
+        }
+      }
+      "k8s_workers" = {
+        "hosts" = {
+          "k8s_worker" = {}
+        }
+      }
+      "srv" = {
+        "hosts" = {
+          "srv" = {}
+        }
+      }
+    }
+    "hosts" = {
+      "k8s_master" = {
+        "ansible_host" = "158.160.104.125"
+        "ansible_user" = "ubuntu"
+      }
+      "k8s_worker" = {
+        "ansible_host" = "158.160.118.24"
+        "ansible_user" = "ubuntu"
+      }
+      "srv" = {
+        "ansible_host" = "158.160.123.51"
+        "ansible_user" = "ubuntu"
+      }
+    }
+  }
+}

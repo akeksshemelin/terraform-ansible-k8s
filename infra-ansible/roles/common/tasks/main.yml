@@ -1,0 +1,89 @@
+- name: Disable swap
+  command: swapoff -a
+  when: ansible_swaptotal_mb|int > 0
+
+- name: Remove swap from fstab
+  replace:
+    path: /etc/fstab
+    regexp: '(^.*\sswap\s+swap\s+.*$)'
+    replace: '# \1'
+
+- name: Install base packages
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+      - software-properties-common
+    update_cache: true
+
+- name: Load kernel modules config
+  copy:
+    dest: /etc/modules-load.d/k8s.conf
+    content: |
+      overlay
+      br_netfilter
+
+- name: Ensure modules loaded
+  shell: |
+    modprobe overlay || true
+    modprobe br_netfilter || true
+
+- name: Sysctl for k8s networking
+  copy:
+    dest: /etc/sysctl.d/99-kubernetes-cri.conf
+    content: |
+      net.bridge.bridge-nf-call-iptables=1
+      net.bridge.bridge-nf-call-ip6tables=1
+      net.ipv4.ip_forward=1
+
+- name: Apply sysctl
+  command: sysctl --system
+
+# --- containerd из стандартного репозитория Ubuntu ---
+- name: Install containerd
+  apt:
+    name: containerd
+    state: present
+    update_cache: true
+
+- name: Configure containerd default and set SystemdCgroup=true
+  shell: |
+    mkdir -p /etc/containerd
+    [ -s /etc/containerd/config.toml ] || containerd config default > /etc/containerd/config.toml
+    sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+    systemctl enable --now containerd
+
+# --- Kubernetes repo (pkgs.k8s.io v1.29 канал) ---
+- name: Ensure /etc/apt/keyrings exists
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Add Kubernetes APT repo (v1.29)
+  shell: |
+    curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.29/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.29/deb/ /" > /etc/apt/sources.list.d/kubernetes.list
+    apt-get update -y
+  args: { warn: false }
+
+# --- kubelet/kubeadm/kubectl без пинования суффикса -00 ---
+- name: Install kubelet/kubeadm/kubectl (latest in v1.29 channel)
+  apt:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+    update_cache: true
+
+- name: Hold kube packages
+  shell: apt-mark hold kubelet kubeadm kubectl || true
+
+- name: Enable kubelet
+  systemd:
+    name: kubelet
+    enabled: true

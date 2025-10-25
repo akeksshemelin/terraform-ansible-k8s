@@ -1,0 +1,5 @@
+ansible_user: ubuntu
+k8s_version: "1.29.6-00"
+containerd_version: "1.7.*"
+pod_network_cidr: "192.168.0.0/16"
+cluster_name: "demo-cluster"

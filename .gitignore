@@ -1,0 +1,9 @@
+**/.terraform/
+**/.terraform.lock.hcl
+**/*.tfstate
+**/*.tfstate.backup
+terraform.tfvars
+
+# локальные секреты/ключи (НЕ коммитим)
+infra-terraform/backend.hcl
+infra-terraform/sa-key.json

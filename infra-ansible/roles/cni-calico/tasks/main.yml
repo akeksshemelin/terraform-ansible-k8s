@@ -1,0 +1,9 @@
+- name: Install Calico
+  become_user: ubuntu
+  shell: kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.27.3/manifests/calico.yaml
+  environment: {KUBECONFIG: /home/ubuntu/.kube/config}
+
+- name: Wait calico nodes ready
+  become_user: ubuntu
+  shell: kubectl -n kube-system wait --for=condition=Ready pod -l k8s-app=calico-node --timeout=300s
+  environment: {KUBECONFIG: /home/ubuntu/.kube/config}
